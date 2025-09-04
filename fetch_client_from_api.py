@@ -41,7 +41,7 @@ def save_asset_by_url(url, output_file):
         print(f"[*] Saved asset to `{output_file}`")
     else:
         print(f"[!] Failed to fetch asset from {url}: {response.status_code}: {response.text}")
-
+    pass
 
 
 def save_avatar_by_id(client_id, avatar_id, output_file):
@@ -65,7 +65,73 @@ def save_collectible_by_id(collectible_id, animated_file, static_file):
     if static_file:
         static_url = COLLECTIBLES_STATIC_API_URL.format(collectible_id)
         save_asset_by_url(static_url, static_file)
+    pass
 
+
+def perform_full_user_dump(client_info, user_id, output_dir):
+
+    if client_info.get('id') != str(user_id): # sanity check
+        print(f"[!] Error: Mismatched user ID in client info for {user_id}, skipping dump.")
+        return
+
+    user_file = output_dir / f"{user_id}.json"
+
+    if os.path.exists(user_file):
+        print(f"[!] Warning: `{user_file}` already exists.")
+
+        new_name = user_file.with_name(f"{user_id}_{len(list(output_dir.glob(f'{user_id}_*.json'))) + 1}.json")
+        print(f"[i] Renaming to `{new_name}`")
+        user_file = new_name
+
+    with open(user_file, 'w', encoding='utf-8') as f:
+        import json
+        json.dump(client_info, f, indent=2)
+    print(f"[*] Saved client info for user ID {user_id} to `{user_file}`")
+
+
+    user_avatar = client_info.get('avatar')
+
+    if user_avatar:
+        avatar_file = output_dir / f"{user_id}_{user_avatar}_avatar.png"
+
+        if avatar_file.exists():
+            print(f"[!] Skipping saving avatar: `{avatar_file}`.") # can skip cuz the filename is a hash (cant change unless the filename changes)
+        else:
+            save_avatar_by_id(client_id=user_id, avatar_id=user_avatar, output_file=avatar_file)
+
+
+    user_banner = client_info.get('banner')
+
+    if user_banner:
+        banner_file = output_dir / f"{user_id}_{user_banner}_banner.png"
+
+        if banner_file.exists():
+            print(f"[!] Skipping saving banner: `{banner_file}`.") # can skip cuz the filename is a hash (cant change unless the filename changes)
+        else:
+            save_banner_by_id(client_id=user_id, banner_id=user_banner, output_file=banner_file)
+
+
+    user_collectibles = client_info.get('collectibles', {})
+
+    if user_collectibles and len(user_collectibles) > 0:
+        nameplate = user_collectibles.get('nameplate', {})
+
+        if nameplate:
+            sku_id = nameplate.get('sku_id')
+            anim_file = output_dir / f"{user_id}_{sku_id}_nameplate.webm"
+            stat_file = output_dir / f"{user_id}_{sku_id}_nameplate.png"
+
+            if anim_file.exists():
+                print(f"[!] Skipping saving nameplate animated: `{anim_file}`.")
+                anim_file = None
+            if stat_file.exists():
+                print(f"[!] Skipping saving nameplate static: `{stat_file}`.")
+                stat_file = None
+
+            save_collectible_by_id(collectible_id=nameplate.get('asset'), animated_file=anim_file, static_file=stat_file)
+
+        # don't know what other collectibles there are xD
+    pass
 
 
 if __name__ == '__main__':
@@ -81,82 +147,31 @@ if __name__ == '__main__':
         print("[!] Please set the DISCORD_BOT_TOKEN environment variable.")
         exit(1)
 
-    if args.output_dir:
-        os.makedirs(args.output_dir, exist_ok=True)
-
     out_dir = Path(args.output_dir) if args.output_dir else None
+
+    if out_dir:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        print(f"[*] Output directory set to `{out_dir}`")
 
 
     for uid in args.user_ids:
-        client_info = fetch_client_info(bot_auth_token=bot_token, user_id=uid)
-        if client_info:
+        cl_info = fetch_client_info(bot_auth_token=bot_token, user_id=uid)
+        if not cl_info:
+            print(f"[!] Skipping {uid} due to fetch error.")
+            continue
 
-            print("-" * 40)
+        print("-" * 40)
 
-            if out_dir:
-                user_file = out_dir / f"{uid}.json"
+        if out_dir:
+            perform_full_user_dump(client_info=cl_info, user_id=uid, output_dir=out_dir)
+            print("-" * 20)
 
-                if os.path.exists(user_file):
-                    print(f"[!] Warning: `{user_file}` already exists.")
+        print(f"User ID: {uid}")
+        print(f"Username: {cl_info.get('username')}#{cl_info.get('discriminator')}")
+        print(f"ID: {cl_info.get('id')}")
+        print(f"Avatar: {cl_info.get('avatar')}")
+        print(f"Bot: {cl_info.get('bot', False)}")
+        print("-" * 40)
 
-                    new_name = user_file.with_name(f"{uid}_{len(list(out_dir.glob(f'{uid}_*.json'))) + 1}.json")
-                    print(f"[i] Renaming to `{new_name}`")
-                    user_file = new_name
-
-                with open(user_file, 'w', encoding='utf-8') as f:
-                    import json
-                    json.dump(client_info, f, indent=2)
-                print(f"[*] Saved client info for user ID {uid} to `{user_file}`")
-
-
-                user_avatar = client_info.get('avatar')
-
-                if user_avatar:
-                    avatar_file = out_dir / f"{uid}_{user_avatar}_avatar.png"
-
-                    if avatar_file.exists():
-                        print(f"[!] Skipping saving avatar: `{avatar_file}`.") # can skip cuz the filename is a hash (cant change unless the filename changes)
-                    else:
-                        save_avatar_by_id(client_id=uid, avatar_id=user_avatar, output_file=avatar_file)
-
-
-                user_banner = client_info.get('banner')
-
-                if user_banner:
-                    banner_file = out_dir / f"{uid}_{user_banner}_banner.png"
-
-                    if banner_file.exists():
-                        print(f"[!] Skipping saving banner: `{banner_file}`.") # can skip cuz the filename is a hash (cant change unless the filename changes)
-                    else:
-                        save_banner_by_id(client_id=uid, banner_id=user_banner, output_file=banner_file)
-
-
-                user_collectibles = client_info.get('collectibles', {})
-
-                if user_collectibles and len(user_collectibles) > 0:
-                    nameplate = user_collectibles.get('nameplate', {})
-
-                    if nameplate:
-                        anim_file = out_dir / f"{uid}_{nameplate.get('sku_id')}_nameplate.webm"
-                        stat_file = out_dir / f"{uid}_{nameplate.get('sku_id')}_nameplate.png"
-
-                        if anim_file.exists():
-                            print(f"[!] Skipping saving nameplate animated: `{anim_file}`.")
-                            anim_file = None
-                        if stat_file.exists():
-                            print(f"[!] Skipping saving nameplate static: `{stat_file}`.")
-                            stat_file = None
-
-                        save_collectible_by_id(collectible_id=nameplate.get('asset'), animated_file=anim_file, static_file=stat_file)
-
-                    # idk what other collectibles there are xD
-
-                print("-" * 20)
-
-            print(f"User ID: {uid}")
-            print(f"Username: {client_info.get('username')}#{client_info.get('discriminator')}")
-            print(f"ID: {client_info.get('id')}")
-            print(f"Avatar: {client_info.get('avatar')}")
-            print(f"Bot: {client_info.get('bot', False)}")
-            print("-" * 40)
+    pass
 
