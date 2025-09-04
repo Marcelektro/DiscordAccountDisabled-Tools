@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import time
 from pathlib import Path
 
 import requests
@@ -157,7 +158,8 @@ def perform_full_user_dump(client_info, user_id, output_dir):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Fetch client info from Discord API using user IDs.')
     parser.add_argument('-o', '--output-dir', type=str, help='Directory to save output files (optional)')
-    parser.add_argument('user_ids', type=int, nargs='+', help='List of user IDs to fetch info for')
+    parser.add_argument('-f', '--file', type=str, help='File containing JSON array of user IDs to fetch info for (optional)')
+    parser.add_argument('user_ids', type=int, nargs='*', help='List of user IDs to fetch info for')
 
     args = parser.parse_args()
 
@@ -167,14 +169,52 @@ if __name__ == '__main__':
         print("[!] Please set the DISCORD_BOT_TOKEN environment variable.")
         exit(1)
 
+    # list of user ids to process
+    user_ids = []
+
+    # add user ids from command line
+    if args.user_ids:
+        user_ids.extend(args.user_ids)
+
+    # add user ids from file
+    if args.file:
+        if not os.path.exists(args.file):
+            print(f"[!] File `{args.file}` does not exist.")
+            exit(1)
+
+        if not args.output_dir:
+            print(f"[!] Please specify an output directory when using --file option.")
+            exit(1)
+
+        with open(args.file, 'r', encoding='utf-8') as ids_f:
+            import json
+            try:
+                file_user_ids = json.load(ids_f)
+                if not isinstance(file_user_ids, list):
+                    print(f"[!] Error: JSON file must contain an array of user IDs.")
+                    exit(1)
+
+                for uid in file_user_ids:
+                    try:
+                        user_ids.append(int(uid)) # ensure it's an int
+                    except ValueError:
+                        print(f"[!] Warning: Skipping invalid user ID `{uid}` in file.")
+
+            except json.JSONDecodeError as e:
+                print(f"[!] Error parsing JSON file: {e}")
+                exit(1)
+
     out_dir = Path(args.output_dir) if args.output_dir else None
 
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
         print(f"[*] Output directory set to `{out_dir}`")
 
+    if not user_ids:
+        print("[!] No user IDs provided.")
+        exit(1)
 
-    for uid in args.user_ids:
+    for uid in user_ids:
         cl_info = fetch_client_info(bot_auth_token=bot_token, user_id=uid)
         if not cl_info:
             print(f"[!] Skipping {uid} due to fetch error.")
@@ -192,6 +232,9 @@ if __name__ == '__main__':
         print(f"Avatar: {cl_info.get('avatar')}")
         print(f"Bot: {cl_info.get('bot', False)}")
         print("-" * 40)
+
+        if len(user_ids) > 1:
+            time.sleep(1) # goofy ratelimit handling xD
 
     pass
 

@@ -27,3 +27,24 @@ I received a ton of emails, each for a different bot account, containing just th
 
 <img src="/.github/email_spam_screenshot.webp" alt="Discord Account Disabled Emails Screenshot" width="300"/>
 
+Each email had a client ID in it which I had to extract.  
+So I exported all the relevant emails using Thunderbird (my email client) as plaintext and saved them to a dir.  
+Then I wrote `extract_email_bot_ids.py` to parse all the emails in that dir and extract the client IDs and save them to a json array.
+
+The file now contains all of my bots I ever created on my account basically. RIP :(
+
+<br>
+
+Next up, I needed to get the public information of each bot, like username#discriminator, avatar and banner.
+
+For that I made `fetch_client_from_api.py` which I later turned into a more powerful thing letting me also save all the assets locally, including collectibles (nameplates) and avatar decorations.  
+
+<img src="/.github/fetch_tool_local_files_output.png" alt="Fetch Tool Local Files Output Screenshot" width="500"/>
+
+This will be enough to at least remember what my account had, in case I never get it back :(
+
+
+The next step is to automate it and run it through all the client IDs I extracted earlier.
+
+
+
