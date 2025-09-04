@@ -84,19 +84,22 @@ if __name__ == '__main__':
     if args.output_dir:
         os.makedirs(args.output_dir, exist_ok=True)
 
+    out_dir = Path(args.output_dir) if args.output_dir else None
+
+
     for uid in args.user_ids:
         client_info = fetch_client_info(bot_auth_token=bot_token, user_id=uid)
         if client_info:
 
             print("-" * 40)
 
-            if args.output_dir:
-                user_file = Path(args.output_dir) / f"{uid}.json"
+            if out_dir:
+                user_file = out_dir / f"{uid}.json"
 
                 if os.path.exists(user_file):
                     print(f"[!] Warning: `{user_file}` already exists.")
 
-                    new_name = user_file.with_name(f"{uid}_{len(list(Path(args.output_dir).glob(f'{uid}_*.json'))) + 1}.json")
+                    new_name = user_file.with_name(f"{uid}_{len(list(out_dir.glob(f'{uid}_*.json'))) + 1}.json")
                     print(f"[i] Renaming to `{new_name}`")
                     user_file = new_name
 
@@ -109,7 +112,7 @@ if __name__ == '__main__':
                 user_avatar = client_info.get('avatar')
 
                 if user_avatar:
-                    avatar_file = Path(args.output_dir) / f"{uid}_{user_avatar}_avatar.png"
+                    avatar_file = out_dir / f"{uid}_{user_avatar}_avatar.png"
 
                     if avatar_file.exists():
                         print(f"[!] Skipping saving avatar: `{avatar_file}`.") # can skip cuz the filename is a hash (cant change unless the filename changes)
@@ -120,7 +123,7 @@ if __name__ == '__main__':
                 user_banner = client_info.get('banner')
 
                 if user_banner:
-                    banner_file = Path(args.output_dir) / f"{uid}_{user_banner}_banner.png"
+                    banner_file = out_dir / f"{uid}_{user_banner}_banner.png"
 
                     if banner_file.exists():
                         print(f"[!] Skipping saving banner: `{banner_file}`.") # can skip cuz the filename is a hash (cant change unless the filename changes)
@@ -134,8 +137,8 @@ if __name__ == '__main__':
                     nameplate = user_collectibles.get('nameplate', {})
 
                     if nameplate:
-                        anim_file = Path(args.output_dir) / f"{uid}_{nameplate.get('sku_id')}_nameplate.webm"
-                        stat_file = Path(args.output_dir) / f"{uid}_{nameplate.get('sku_id')}_nameplate.png"
+                        anim_file = out_dir / f"{uid}_{nameplate.get('sku_id')}_nameplate.webm"
+                        stat_file = out_dir / f"{uid}_{nameplate.get('sku_id')}_nameplate.png"
 
                         if anim_file.exists():
                             print(f"[!] Skipping saving nameplate animated: `{anim_file}`.")
