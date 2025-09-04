@@ -157,11 +157,14 @@ def perform_full_user_dump(client_info, user_id, output_dir):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Fetch client info from Discord API using user IDs.')
+    parser.add_argument('-y', '--yes', action='store_true', help='Assume yes to all prompts (optional)')
     parser.add_argument('-o', '--output-dir', type=str, help='Directory to save output files (optional)')
     parser.add_argument('-f', '--file', type=str, help='File containing JSON array of user IDs to fetch info for (optional)')
     parser.add_argument('user_ids', type=int, nargs='*', help='List of user IDs to fetch info for')
 
     args = parser.parse_args()
+
+    yes_to_all = args.yes
 
     bot_token = os.environ.get("DISCORD_BOT_TOKEN")
 
@@ -213,6 +216,14 @@ if __name__ == '__main__':
     if not user_ids:
         print("[!] No user IDs provided.")
         exit(1)
+
+    print(f"[*] Fetching info for {len(user_ids)} user(s).")
+
+    if len(user_ids) > 1 and not yes_to_all:
+        resp = input(f"[?] You are about to fetch info for {len(user_ids)} users. This may take a while due to rate limits. Continue? (y/N): ")
+        if not resp.lower() in ['y', 'yes']:
+            print("[*] Aborting.")
+            exit(0)
 
     for uid in user_ids:
         cl_info = fetch_client_info(bot_auth_token=bot_token, user_id=uid)
