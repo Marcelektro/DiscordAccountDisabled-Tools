@@ -10,6 +10,9 @@ import requests
 USERS_API_URL = "https://discord.com/api/v9/users/{}"
 AVATAR_API_URL = "https://cdn.discordapp.com/avatars/{}/{}.png?size=1024"
 BANNER_API_URL = "https://cdn.discordapp.com/banners/{}/{}.png?size=1024"
+# nameplates
+COLLECTIBLES_ANIMATED_API_URL = "https://cdn.discordapp.com/assets/collectibles/{}/asset.webm"
+COLLECTIBLES_STATIC_API_URL = "https://cdn.discordapp.com/assets/collectibles/{}/static.png"
 
 
 def fetch_client_info(bot_auth_token, user_id):
@@ -48,6 +51,21 @@ def save_avatar_by_id(client_id, avatar_id, output_file):
 def save_banner_by_id(client_id, banner_id, output_file):
     req_url = BANNER_API_URL.format(client_id, banner_id)
     return save_asset_by_url(req_url, output_file)
+
+def save_collectible_by_id(collectible_id, animated_file, static_file):
+
+    # if ends with /, remove last / to avoid 404
+    if collectible_id.endswith('/'):
+        collectible_id = collectible_id[:-1]
+
+    if animated_file:
+        animated_url = COLLECTIBLES_ANIMATED_API_URL.format(collectible_id)
+        save_asset_by_url(animated_url, animated_file)
+
+    if static_file:
+        static_url = COLLECTIBLES_STATIC_API_URL.format(collectible_id)
+        save_asset_by_url(static_url, static_file)
+
 
 
 if __name__ == '__main__':
@@ -109,6 +127,26 @@ if __name__ == '__main__':
                     else:
                         save_banner_by_id(client_id=uid, banner_id=user_banner, output_file=banner_file)
 
+
+                user_collectibles = client_info.get('collectibles', {})
+
+                if user_collectibles and len(user_collectibles) > 0:
+                    nameplate = user_collectibles.get('nameplate', {})
+
+                    if nameplate:
+                        anim_file = Path(args.output_dir) / f"{uid}_{nameplate.get('sku_id')}_nameplate.webm"
+                        stat_file = Path(args.output_dir) / f"{uid}_{nameplate.get('sku_id')}_nameplate.png"
+
+                        if anim_file.exists():
+                            print(f"[!] Skipping saving nameplate animated: `{anim_file}`.")
+                            anim_file = None
+                        if stat_file.exists():
+                            print(f"[!] Skipping saving nameplate static: `{stat_file}`.")
+                            stat_file = None
+
+                        save_collectible_by_id(collectible_id=nameplate.get('asset'), animated_file=anim_file, static_file=stat_file)
+
+                    # idk what other collectibles there are xD
 
                 print("-" * 20)
 
