@@ -44,7 +44,13 @@ For that I made `fetch_client_from_api.py` which I later turned into a more powe
 This will be enough to at least remember what my account had, in case I never get it back :(
 
 
-The next step is to automate it and run it through all the client IDs I extracted earlier.
+The next step is to automate it and run it through all the client IDs I extracted earlier.  
+So updated the script to take a json file as input and loop through all the IDs.  
+
+Done! I have probably saved everything I possibly could for the bots.
+
+Now, I just need to wait for Discord to respond to my appeals, and hope for the best...
+
 
 
 
