@@ -13,6 +13,7 @@ BANNER_API_URL = "https://cdn.discordapp.com/banners/{}/{}.png?size=1024"
 # nameplates
 COLLECTIBLES_ANIMATED_API_URL = "https://cdn.discordapp.com/assets/collectibles/{}/asset.webm"
 COLLECTIBLES_STATIC_API_URL = "https://cdn.discordapp.com/assets/collectibles/{}/static.png"
+AVATAR_DECORATION_API_URL = "https://cdn.discordapp.com/avatar-decoration-presets/{}.png?size=1024&passthrough=true"
 
 
 def fetch_client_info(bot_auth_token, user_id):
@@ -66,6 +67,10 @@ def save_collectible_by_id(collectible_id, animated_file, static_file):
         static_url = COLLECTIBLES_STATIC_API_URL.format(collectible_id)
         save_asset_by_url(static_url, static_file)
     pass
+
+def save_avatar_decoration_by_id(decoration_id, output_file):
+    req_url = AVATAR_DECORATION_API_URL.format(decoration_id)
+    return save_asset_by_url(req_url, output_file)
 
 
 def perform_full_user_dump(client_info, user_id, output_dir):
@@ -131,6 +136,21 @@ def perform_full_user_dump(client_info, user_id, output_dir):
             save_collectible_by_id(collectible_id=nameplate.get('asset'), animated_file=anim_file, static_file=stat_file)
 
         # don't know what other collectibles there are xD
+
+
+    user_avatar_decoration = client_info.get('avatar_decoration_data')
+
+    if user_avatar_decoration:
+        sku_id = user_avatar_decoration.get('sku_id')
+        asset = user_avatar_decoration.get('asset')
+
+        decoration_file = output_dir / f"{user_id}_{sku_id}_avatar_decoration.png" # even tho it's a png, it's animated (HOW XD) (open it in a browser to see)
+
+        if decoration_file.exists():
+            print(f"[!] Skipping saving avatar decoration: `{decoration_file}`.")
+        else:
+            save_avatar_decoration_by_id(decoration_id=asset, output_file=decoration_file)
+
     pass
 
 
